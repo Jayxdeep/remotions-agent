@@ -1,18 +1,27 @@
-// Single source of timing truth. Scenes read their slot through props; adjust timing here only.
+// Single source of timing truth. Every scene is a whole or half bar; cuts land on the grid.
 export const COMPOSITION_ID = "MinimiAgent";
-export const FPS = 30;
+export const FPS = 60;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
+/** One bar in seconds: the cut rhythm (Nayaab-style, ~2.1–2.3 s). */
+export const BAR = 2.1;
 
-export type SceneTiming = {id: string; from: number; durationInFrames: number};
+const plan = [
+  ["agent", 1], ["ask", 1], ["nov3", 1], ["monday", 1], ["neighbours", 1.5],
+  ["judgment", 1], ["state", 1], ["pipeline", 1.5], ["numbers", 1.5],
+  ["sql", 1], ["snapshots", 3], ["changed", 1], ["unchanged", 1],
+  ["data", 1], ["fence", 1.5], ["honest", 1], ["tests", 1.5],
+  ["ui", 2.5], ["endcard", 2],
+] as const;
 
-export const scenes = [
-  {id: "problem", from: 0, durationInFrames: 300},
-  {id: "architecture", from: 300, durationInFrames: 300},
-  {id: "memory", from: 600, durationInFrames: 450},
-  {id: "security", from: 1050, durationInFrames: 300},
-  {id: "outro", from: 1350, durationInFrames: 300},
-] as const satisfies readonly SceneTiming[];
+export type SceneId = (typeof plan)[number][0];
+export type SceneTiming = { id: SceneId; from: number; durationInFrames: number };
 
-export type SceneId = (typeof scenes)[number]["id"];
-export const DURATION_IN_FRAMES = 1650;
+let cursor = 0;
+export const scenes: SceneTiming[] = plan.map(([id, bars]) => {
+  const durationInFrames = Math.round(bars * BAR * FPS);
+  const scene = { id, from: cursor, durationInFrames };
+  cursor += durationInFrames;
+  return scene;
+});
+export const DURATION_IN_FRAMES = cursor;

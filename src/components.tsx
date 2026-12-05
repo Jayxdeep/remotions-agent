@@ -1,71 +1,70 @@
 import type {CSSProperties, ReactNode} from "react";
-import {AbsoluteFill, interpolate, random, useCurrentFrame} from "remotion";
-import {FPS} from "./timeline";
-import type {SceneTiming} from "./timeline";
-import {colors, mono, prog} from "./theme";
+import {AbsoluteFill, interpolate, useCurrentFrame} from "remotion";
+import {colors, fadeIn, mono, prog, sans} from "./theme";
 
-/** Full-frame dark background with a faint grid; fades in and out at the scene edges. */
-export const Stage = ({scene, children}: {scene: SceneTiming; children: ReactNode}) => {
-  const frame = useCurrentFrame();
-  const opacity = interpolate(frame, [0, 8, scene.durationInFrames - 8, scene.durationInFrames], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp", extrapolateRight: "clamp",
-  });
+/** Flat colour field. Corner labels stay fixed across cuts so the film reads as one system. */
+export const Stage = ({bg, children, center = true, section}: {
+  bg: string; children: ReactNode; center?: boolean; section?: string;
+}) => {
+  const corner = bg === colors.ink ? colors.mute : "rgba(13,17,23,0.5)";
+  const label: CSSProperties = {position: "absolute", top: 72, fontFamily: mono, fontSize: 20,
+    letterSpacing: "0.12em", textTransform: "uppercase", color: corner};
   return (
     <AbsoluteFill style={{
-      background: colors.bg, fontFamily: mono, color: colors.text, overflow: "hidden", opacity,
-      backgroundImage: `linear-gradient(${colors.panel} 1px, transparent 1px), linear-gradient(90deg, ${colors.panel} 1px, transparent 1px)`,
-      backgroundSize: "60px 60px",
+      background: bg, fontFamily: sans, overflow: "hidden",
+      ...(center ? {justifyContent: "center", alignItems: "center"} : {}),
     }}>
+      {section ? <>
+        <div style={{...label, left: 110}}>{section}</div>
+        <div style={{...label, right: 110}}>minimi agent</div>
+      </> : null}
       {children}
     </AbsoluteFill>
   );
 };
 
-export const Cursor = ({color = colors.green}: {color?: string}) => {
-  const frame = useCurrentFrame();
-  return <span style={{color, opacity: Math.floor(frame / 15) % 2 === 0 ? 1 : 0}}>▋</span>;
+/** "rise": fades up a few px and settles. */
+export const Rise = ({start, duration = 0.45, children, style}: {
+  start: number; duration?: number; children: ReactNode; style?: CSSProperties;
+}) => {
+  const p = prog(useCurrentFrame(), start, start + duration);
+  return <div style={{opacity: fadeIn(p), transform: `translateY(${interpolate(p, [0, 1], [14, 0])}px)`, ...style}}>
+    {children}
+  </div>;
 };
 
-/** Types `text` from `start` at `cps` characters per second; shows a cursor while typing. */
-export const Typed = ({text, start, cps = 40, style, cursor = true}: {
-  text: string; start: number; cps?: number; style?: CSSProperties; cursor?: boolean;
+/** "word-rise": each word fades up and settles; an optional coloured final stop is the only accent. */
+export const Words = ({
+  text, start, size = 96, color = colors.ink, weight = 600, stagger = 0.08, stop, bold = [], tracking = -0.035, style,
+}: {
+  text: string; start: number; size?: number; color?: string; weight?: number; stagger?: number;
+  stop?: string; bold?: number[]; tracking?: number; style?: CSSProperties;
 }) => {
   const frame = useCurrentFrame();
-  const chars = Math.floor(Math.max(0, frame / FPS - start) * cps);
-  if (frame < start * FPS) return null;
-  const done = chars >= text.length;
-  return (
-    <div style={{whiteSpace: "pre", ...style}}>
-      {text.slice(0, chars)}{cursor && !done ? <Cursor /> : null}
-    </div>
-  );
-};
-
-/** Text that appears at `start` with a short RGB-split jitter, then settles. */
-export const Glitch = ({children, start, duration = 0.4, style}: {
-  children: string; start: number; duration?: number; style?: CSSProperties;
-}) => {
-  const frame = useCurrentFrame();
-  if (frame < start * FPS) return null;
-  const active = frame < (start + duration) * FPS;
-  const dx = active ? (random(`gx${frame}`) - 0.5) * 16 : 0;
-  const dy = active ? (random(`gy${frame}`) - 0.5) * 6 : 0;
+  const words = text.split(" ");
   return (
     <div style={{
-      opacity: prog(frame, start, start + 0.1),
-      transform: `translate(${dx}px, ${dy}px)`,
-      textShadow: active ? `${-dx}px 0 ${colors.red}, ${dx}px 0 ${colors.blue}` : "none",
-      ...style,
+      display: "flex", flexWrap: "wrap", columnGap: size * 0.26, fontSize: size, fontWeight: weight,
+      letterSpacing: `${tracking}em`, lineHeight: 1.08, color, ...style,
     }}>
-      {children}
+      {words.map((w, i) => {
+        const p = prog(frame, start + i * stagger, start + i * stagger + 0.45);
+        const accent = stop && i === words.length - 1 && /[.?]$/.test(w);
+        return (
+          <span key={i} style={{
+            display: "inline-block", opacity: fadeIn(p), fontWeight: bold.includes(i) ? 700 : undefined,
+            transform: `translateY(${interpolate(p, [0, 1], [size / 4, 0])}px)`,
+          }}>
+            {accent ? <>{w.slice(0, -1)}<span style={{color: stop}}>{w.slice(-1)}</span></> : w}
+          </span>
+        );
+      })}
     </div>
   );
 };
 
-export const Panel = ({children, style}: {children: ReactNode; style?: CSSProperties}) => (
-  <div style={{
-    background: colors.panel, border: `2px solid ${colors.border}`, borderRadius: 14, padding: 28, ...style,
-  }}>
+export const Label = ({children, color = colors.mute, style}: {children: ReactNode; color?: string; style?: CSSProperties}) => (
+  <div style={{fontFamily: mono, fontSize: 22, letterSpacing: "0.12em", textTransform: "uppercase", color, ...style}}>
     {children}
   </div>
 );

@@ -1,86 +1,79 @@
 import {interpolate, useCurrentFrame} from "remotion";
-import {Glitch, Panel, Stage, Typed} from "../components";
-import type {SceneTiming} from "../timeline";
-import {colors, pop, prog} from "../theme";
+import {Label, Rise, Stage, Words} from "../components";
+import {colors, fadeIn, inOut, mono, pop, prog} from "../theme";
 
-const L = {x: 80, w: 760}, R = {x: 1080, w: 760}, TOP = 110;
-const rows = [
-  {y: 300, subject: "Supabase", value: "Pro $25/mo"},
-  {y: 390, subject: "Neon", value: "Scale $19/mo"},
-];
-const cards = [
-  {y: 330, url: "supabase.com/pricing", text: "Pro plan · $25/month"},
-  {y: 450, url: "neon.tech/pricing", text: "Usage-based compute"},
-];
+const S = "03 — Memory";
 
-// 20–35 s · stored snapshots on the left, live search on the right, a glowing link, then verdicts.
-export const Memory = ({scene}: {scene: SceneTiming}) => {
+export const Sql = () => (
+  <Stage bg={colors.ink} section={S}>
+    <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 30}}>
+      <Words text="Memory is SQL." start={0.1} size={160} tracking={-0.045} color={colors.white} stop={colors.green} />
+      <Rise start={0.8}><div style={{fontSize: 40, color: colors.mute}}>Episodes and snapshots, keyed by exact time.</div></Rise>
+    </div>
+  </Stage>
+);
+
+// Swiss table: then vs. today, verdict pills pop and stretch last.
+const COLS = [160, 600, 1060, 1500];
+const ROWS = [
+  {subject: "Supabase", then: "Pro $25/mo", now: "Pro $25/mo", verdict: "Unchanged", bg: colors.ink, fg: colors.white},
+  {subject: "Neon", then: "Scale $19/mo", now: "Usage-based", verdict: "Changed", bg: colors.green, fg: colors.ink},
+];
+const HEAD = 400, ROW_H = 150;
+
+export const Snapshots = () => {
   const frame = useCurrentFrame();
-  const slide = (start: number, dir: number) => {
-    const p = prog(frame, start, start + 0.7);
-    return {opacity: p, transform: `translateX(${interpolate(p, [0, 1], [dir * 120, 0])}px)`};
-  };
-  const price = Math.round(interpolate(prog(frame, 10, 11.2), [0, 1], [0, 25]));
+  const rule = (start: number) => 1600 * prog(frame, start, start + 0.8, inOut);
   return (
-    <Stage scene={scene}>
-      <Panel style={{position: "absolute", left: L.x, top: TOP, width: L.w, height: 440, ...slide(0, -1)}}>
-        <div style={{fontSize: 28, color: colors.green}}>■ SQLite · snapshots</div>
-        <div style={{display: "flex", fontSize: 20, color: colors.dim, marginTop: 34, gap: 20}}>
-          <span style={{width: 180}}>subject</span><span style={{width: 260}}>value</span><span>observed</span>
-        </div>
-      </Panel>
-      {rows.map((r, i) => (
-        <div key={r.subject} style={{
-          position: "absolute", left: L.x + 30, top: r.y, width: L.w - 60, height: 64, display: "flex",
-          alignItems: "center", gap: 20, fontSize: 26, borderTop: `1px solid ${colors.border}`,
-          opacity: prog(frame, 1 + i * 0.4, 1.4 + i * 0.4),
-        }}>
-          <span style={{width: 180}}>{r.subject}</span>
-          <span style={{width: 260, color: colors.text}}>{r.value}</span>
-          <span style={{color: colors.blue}}>Nov 3</span>
-        </div>
+    <Stage bg={colors.paper} center={false} section={S}>
+      <div style={{position: "absolute", left: 160, top: 170}}>
+        <Words text="Then, and now." start={0.05} size={96} tracking={-0.04} stop={colors.green} />
+      </div>
+      {["Subject", "Then · 3 Nov", "Today · live search", "Verdict"].map((h, i) => (
+        <Rise key={h} start={0.35 + i * 0.08} style={{position: "absolute", left: COLS[i], top: HEAD}}>
+          <Label>{h}</Label>
+        </Rise>
       ))}
-      <Panel style={{position: "absolute", left: R.x, top: TOP, width: R.w, height: 440, ...slide(0.2, 1)}}>
-        <div style={{fontSize: 28, color: colors.blue}}>◉ Tavily · live search</div>
-        <div style={{fontSize: 24, marginTop: 30, color: colors.dim}}>
-          <Typed start={2} cps={28} text={'query: "Supabase pricing", "Neon pricing"'} />
-        </div>
-      </Panel>
-      {cards.map((c, i) => {
-        const s = pop(frame, 3.8 + i * 0.5);
+      <div style={{position: "absolute", left: 160, top: HEAD + 50, width: rule(0.3), height: 3, background: colors.ink}} />
+      {ROWS.map((r, i) => {
+        const y = HEAD + 80 + i * ROW_H;
+        const t = 0.7 + i * 0.15;
+        const pill = prog(frame, 3.6 + i * 0.35, 4.3 + i * 0.35, pop);
+        const text = prog(frame, 3.85 + i * 0.35, 4.2 + i * 0.35);
         return (
-          <div key={c.url} style={{
-            position: "absolute", left: R.x + 30, top: c.y, width: R.w - 60, padding: "14px 20px",
-            border: `1px solid ${colors.border}`, borderRadius: 10, background: colors.bg,
-            opacity: s, transform: `translateY(${(1 - s) * 30}px)`,
-          }}>
-            <div style={{fontSize: 20, color: colors.green}}>{c.url}</div>
-            <div style={{fontSize: 26, marginTop: 6}}>{c.text}</div>
+          <div key={r.subject}>
+            <Rise start={t} style={{position: "absolute", left: COLS[0], top: y, fontSize: 56, fontWeight: 600, letterSpacing: "-0.03em"}}>{r.subject}</Rise>
+            <Rise start={t + 0.1} style={{position: "absolute", left: COLS[1], top: y + 10, fontFamily: mono, fontSize: 40}}>{r.then}</Rise>
+            <Rise start={2.2 + i * 0.25} style={{position: "absolute", left: COLS[2], top: y + 10, fontFamily: mono, fontSize: 40}}>{r.now}</Rise>
+            <div style={{
+              position: "absolute", left: COLS[3], top: y + 2, height: 68, borderRadius: 34, background: r.bg, color: r.fg,
+              width: interpolate(pill, [0, 0.4, 1], [0, 68, 260], {extrapolateRight: "clamp"}), opacity: pill > 0 ? 1 : 0,
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 600, overflow: "hidden",
+            }}>
+              <span style={{opacity: fadeIn(text)}}>{r.verdict}</span>
+            </div>
+            <div style={{position: "absolute", left: 160, top: y + ROW_H - 40, width: rule(t + 0.2), height: 2, background: colors.rule}} />
           </div>
         );
       })}
-      <svg width={1920} height={1080} style={{position: "absolute", inset: 0}}>
-        <defs>
-          <filter id="glow"><feGaussianBlur stdDeviation="6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-        </defs>
-        {rows.map((r, i) => {
-          const y1 = r.y + 32, y2 = cards[i].y + 45, x1 = L.x + L.w - 40, x2 = R.x + 20;
-          const p = prog(frame, 5 + i * 0.6, 6 + i * 0.6);
-          return <path key={i} d={`M ${x1} ${y1} C ${x1 + 200} ${y1}, ${x2 - 200} ${y2}, ${x2} ${y2}`}
-            stroke={i === 0 ? colors.green : colors.amber} strokeWidth={4} fill="none" filter="url(#glow)"
-            pathLength={1} strokeDasharray={1} strokeDashoffset={1 - p} />;
-        })}
-      </svg>
-      <div style={{position: "absolute", left: L.x, top: 580, fontSize: 28, color: colors.blue, opacity: prog(frame, 6.6, 7.2)}}>
-        Snapshot observed: Nov 3
-      </div>
-      <div style={{position: "absolute", left: R.x, top: 580, fontSize: 28, color: colors.blue, opacity: prog(frame, 6.9, 7.5)}}>
-        Live search: Today
-      </div>
-      <div style={{position: "absolute", left: L.x, top: 700, fontSize: 56, fontWeight: 700, lineHeight: 1.6}}>
-        <Glitch start={8.5} style={{color: colors.amber}}>Changed:   Neon Scale $19/mo → usage-based</Glitch>
-        <Glitch start={10} style={{color: colors.green}}>{`Unchanged: Supabase Pro remains $${price}/mo`}</Glitch>
-      </div>
     </Stage>
   );
 };
+
+export const Changed = () => (
+  <Stage bg={colors.green} section={S}>
+    <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 36}}>
+      <Words text="Changed." start={0.05} size={220} tracking={-0.05} />
+      <Rise start={0.6}><div style={{fontFamily: mono, fontSize: 40}}>Neon Scale · $19/mo → usage-based</div></Rise>
+    </div>
+  </Stage>
+);
+
+export const Unchanged = () => (
+  <Stage bg={colors.ink} section={S}>
+    <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 36}}>
+      <Words text="Unchanged." start={0.05} size={220} tracking={-0.05} color={colors.white} stop={colors.green} />
+      <Rise start={0.6}><div style={{fontFamily: mono, fontSize: 40, color: colors.mute}}>Supabase Pro · $25/mo since 3 Nov</div></Rise>
+    </div>
+  </Stage>
+);

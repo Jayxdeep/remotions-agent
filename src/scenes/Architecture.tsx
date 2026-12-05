@@ -1,56 +1,89 @@
 import {interpolate, useCurrentFrame} from "remotion";
-import {Glitch, Stage} from "../components";
-import type {SceneTiming} from "../timeline";
-import {colors, pop, prog} from "../theme";
+import {Label, Rise, Stage, Words} from "../components";
+import {colors, inOut, mono, pop, prog} from "../theme";
 
-const nodes = [
-  {label: "User", sub: "message", color: colors.text},
-  {label: "Planner", sub: "LLM call 1", color: colors.blue},
-  {label: "Code", sub: "SQLite + Tavily", color: colors.green},
-  {label: "Synthesizer", sub: "LLM call 2", color: colors.blue},
-  {label: "Stream", sub: "SSE", color: colors.text},
+const S = "02 — Architecture";
+
+export const Judgment = () => (
+  <Stage bg={colors.ink} section={S}>
+    <Words text="AI for judgment." start={0.1} size={160} tracking={-0.045} color={colors.white} stop={colors.green} />
+  </Stage>
+);
+
+export const State = () => (
+  <Stage bg={colors.green} section={S}>
+    <Words text="Code for state." start={0.1} size={160} tracking={-0.045} />
+  </Stage>
+);
+
+// One rule, five stops. The two model calls are the only green dots.
+const NODES = [
+  {name: "User", sub: "message", llm: false},
+  {name: "Planner", sub: "LLM call 1", llm: true},
+  {name: "Code", sub: "SQLite · Tavily", llm: false},
+  {name: "Synthesizer", sub: "LLM call 2", llm: true},
+  {name: "Stream", sub: "SSE", llm: false},
 ];
-const W = 280, GAP = 70, LEFT = (1920 - (5 * W + 4 * GAP)) / 2;
-const bullets = ["2 LLM calls per turn.", "0 frameworks.", "Deterministic recall. No vector DB."];
+const X0 = 220, STEP = 370, Y = 470;
 
-// 10–20 s · the pipeline builds left to right, then the principle and three numbers.
-export const Architecture = ({scene}: {scene: SceneTiming}) => {
+export const Pipeline = () => {
   const frame = useCurrentFrame();
+  const draw = prog(frame, 0.05, 0.9, inOut);
+  const travel = prog(frame, 1.2, 2.6, inOut);
   return (
-    <Stage scene={scene}>
-      {nodes.map((n, i) => {
-        const s = pop(frame, 0.3 + i * 0.45);
+    <Stage bg={colors.paper} center={false} section={S}>
+      <div style={{position: "absolute", left: X0, top: Y - 1.5, width: 4 * STEP * draw, height: 3, background: colors.ink}} />
+      {NODES.map((n, i) => {
+        const x = X0 + i * STEP;
+        const start = 0.25 + i * 0.16;
+        const size = n.llm ? 48 : 22;
         return (
-          <div key={n.label} style={{
-            position: "absolute", left: LEFT + i * (W + GAP), top: 170, width: W, height: 150,
-            border: `3px solid ${n.color}`, borderRadius: 14, background: colors.panel,
-            display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center",
-            opacity: s, transform: `scale(${0.6 + 0.4 * s})`, boxShadow: `0 0 ${30 * s}px ${n.color}33`,
-          }}>
-            <div style={{fontSize: 36, fontWeight: 700, color: n.color}}>{n.label}</div>
-            <div style={{fontSize: 22, color: colors.dim, marginTop: 8}}>{n.sub}</div>
+          <div key={n.name}>
+            <div style={{
+              position: "absolute", left: x - size / 2, top: Y - size / 2, width: size, height: size, borderRadius: size,
+              background: n.llm ? colors.green : colors.ink, transform: `scale(${prog(frame, start, start + 0.45, pop)})`,
+            }} />
+            <Rise start={start + 0.1} style={{position: "absolute", left: x, top: Y - 120}}>
+              <div style={{transform: "translateX(-50%)", fontSize: 40, fontWeight: 600, letterSpacing: "-0.02em", whiteSpace: "nowrap"}}>{n.name}</div>
+            </Rise>
+            <Rise start={start + 0.2} style={{position: "absolute", left: x, top: Y + 52}}>
+              <div style={{transform: "translateX(-50%)", fontFamily: mono, fontSize: 22, color: colors.mute, whiteSpace: "nowrap"}}>{n.sub}</div>
+            </Rise>
           </div>
         );
       })}
-      {nodes.slice(1).map((_, i) => {
-        const p = prog(frame, 0.55 + i * 0.45, 0.85 + i * 0.45);
-        const x = LEFT + (i + 1) * W + i * GAP;
-        return <div key={i} style={{
-          position: "absolute", left: x + 8, top: 243, width: (GAP - 16) * p, height: 4, background: colors.dim,
-        }} />;
-      })}
-      <div style={{position: "absolute", left: LEFT, top: 420, fontSize: 84, fontWeight: 700, lineHeight: 1.25}}>
-        <Glitch start={3.2} style={{color: colors.blue}}>AI for judgment.</Glitch>
-        <Glitch start={3.9} style={{color: colors.green}}>Code for state.</Glitch>
+      <div style={{
+        position: "absolute", left: X0 + 4 * STEP * travel - 7, top: Y - 7, width: 14, height: 14, borderRadius: 7,
+        background: colors.ink, boxShadow: `0 0 0 6px ${colors.paper}`, opacity: travel > 0 && travel < 1 ? 1 : 0,
+      }} />
+      <div style={{position: "absolute", left: 160, bottom: 110}}>
+        <Words text="Two calls. Everything else is code." start={1.9} size={54} weight={500} stagger={0.05} stop={colors.green} />
       </div>
-      <div style={{position: "absolute", left: 1060, top: 450, fontSize: 34, lineHeight: 2, whiteSpace: "nowrap"}}>
-        {bullets.map((b, i) => {
-          const p = prog(frame, 5.4 + i * 0.5, 6.0 + i * 0.5);
-          return <div key={b} style={{opacity: p, transform: `translateX(${interpolate(p, [0, 1], [-80, 0])}px)`}}>
-            <span style={{color: colors.green}}>▸ </span>{b}
-          </div>;
-        })}
-      </div>
+    </Stage>
+  );
+};
+
+// "odometer": the big figure rolls up, the caption rolls with it.
+const ROWS = [["2", "model calls per turn."], ["0", "frameworks."], ["1", "tool: web search."]];
+const ROW = 380;
+
+export const Numbers = () => {
+  const frame = useCurrentFrame();
+  const roll = prog(frame, 1.0, 1.45, inOut) + prog(frame, 2.0, 2.45, inOut);
+  return (
+    <Stage bg={colors.green} center={false} section={S}>
+      <Rise start={0.05} style={{position: "absolute", left: 160, top: 540 - ROW / 2, height: ROW, width: 1600, overflow: "hidden"}}>
+        {ROWS.map(([n, caption], i) => (
+          <div key={n} style={{
+            position: "absolute", top: (i - roll) * ROW, height: ROW, display: "flex", alignItems: "center", gap: 56,
+            opacity: interpolate(Math.abs(i - roll), [0, 0.6], [1, 0.25], {extrapolateRight: "clamp"}),
+          }}>
+            <span style={{fontSize: 380, fontWeight: 600, letterSpacing: "-0.06em", lineHeight: 1, width: 260}}>{n}</span>
+            <span style={{fontSize: 80, fontWeight: 500, letterSpacing: "-0.03em"}}>{caption}</span>
+          </div>
+        ))}
+      </Rise>
+      <Label color="rgba(13,17,23,0.6)" style={{position: "absolute", left: 160, bottom: 110}}>No agent frameworks. Raw TypeScript, Express, SQLite.</Label>
     </Stage>
   );
 };

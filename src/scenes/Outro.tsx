@@ -1,56 +1,81 @@
+import {Fragment} from "react";
 import {interpolate, useCurrentFrame} from "remotion";
-import {Glitch, Panel, Stage} from "../components";
-import {FPS, type SceneTiming} from "../timeline";
-import {colors, prog} from "../theme";
+import {Rise, Stage} from "../components";
+import {colors, fadeIn, inOut, mono, prog} from "../theme";
 
-const plan = `{
-  "intent": "change_check",
-  "temporal_refs": [{ "expression": "3 November" }],
-  "search_plan": [{ "query": "Supabase pricing", "mode": "quick" }],
-  "verify_snapshot_ids": ["snap_01..."]
-}`;
-const answer = "As of 3 Nov I told you Supabase Pro was $25/mo. It still is.";
+const S = "05 — The product";
 
-// 45–55 s · UI mockup (thought process opens, closes, cited answer streams), then the title card.
-export const Outro = ({scene}: {scene: SceneTiming}) => {
+const PLAN = [
+  "{",
+  '  "intent": "change_check",',
+  '  "temporal_refs": [{ "expression": "3 November" }],',
+  '  "search_plan": [{ "query": "Supabase pricing" }],',
+  '  "verify_snapshot_ids": ["snap_01…"]',
+  "}",
+];
+const ANSWER = "You asked about Supabase and Neon pricing. Supabase Pro is still $25/mo. [1] Neon has moved to usage-based pricing. [2]";
+
+// The real UI, simplified: question, planner JSON in an accordion that opens and closes, then the cited answer.
+export const Ui = () => {
   const frame = useCurrentFrame();
-  const open = prog(frame, 1, 1.5) - prog(frame, 3.6, 4.1);
-  const chars = Math.floor(Math.max(0, frame / FPS - 4.2) * 40);
-  const ui = 1 - prog(frame, 6.6, 7.1);
+  const open = prog(frame, 0.6, 1.1, inOut) - prog(frame, 2.6, 3.0, inOut);
   return (
-    <Stage scene={scene}>
-      <div style={{position: "absolute", left: 360, top: 90, width: 1200, opacity: ui,
-        transform: `scale(${interpolate(ui, [0, 1], [0.94, 1])})`}}>
-        <Panel style={{fontSize: 26}}>
-          <div style={{textAlign: "right", marginBottom: 28}}>
-            <span style={{background: colors.blue, color: colors.bg, padding: "12px 20px", borderRadius: 12}}>
-              What did I ask on 3 November? Is it still correct?
-            </span>
-          </div>
-          <div style={{color: colors.dim, fontSize: 24}}>{open > 0.5 ? "▾" : "▸"} Thought process</div>
-          <div style={{height: 260 * open, overflow: "hidden"}}>
-            <pre style={{margin: "16px 0 0", fontSize: 22, color: colors.green, fontFamily: "inherit"}}>{plan}</pre>
-          </div>
-          <div style={{marginTop: 24, minHeight: 80, lineHeight: 1.6}}>
-            {answer.slice(0, chars)}
-            {chars > answer.length ? <>
-              {" "}<Cite n={1} /> <Cite n={2} />
-            </> : null}
-          </div>
-        </Panel>
-      </div>
-      <div style={{position: "absolute", inset: 0, display: "flex", flexDirection: "column",
-        justifyContent: "center", alignItems: "center", opacity: prog(frame, 7, 7.4)}}>
-        <Glitch start={7} duration={0.5} style={{fontSize: 140, fontWeight: 700, color: colors.green}}>minimi agent</Glitch>
-        <div style={{fontSize: 44, marginTop: 10, opacity: prog(frame, 7.6, 8.1)}}>Built from scratch.</div>
-        <div style={{position: "absolute", bottom: 90, fontSize: 30, color: colors.dim, opacity: prog(frame, 8.2, 8.7)}}>
-          DESIGN.md  ·  <span style={{color: colors.blue}}>github.com/Jayxdeep/minimi</span>
+    <Stage bg={colors.paper} center={false} section={S}>
+      <Rise start={0} style={{
+        position: "absolute", left: 360, top: 230, width: 1200, boxSizing: "border-box", padding: 56, borderRadius: 24,
+        background: colors.white, boxShadow: "0 30px 80px rgba(13,17,23,0.10)", display: "flex", flexDirection: "column", gap: 30,
+      }}>
+        <Rise start={0.15} style={{alignSelf: "flex-end", background: colors.ink, color: colors.white, fontSize: 32,
+          fontWeight: 500, padding: "18px 28px", borderRadius: 18}}>
+          What did I ask on 3 November?
+        </Rise>
+        <div style={{fontSize: 24, color: colors.mute, display: "flex", alignItems: "center", gap: 14}}>
+          <span style={{display: "inline-block", transform: `rotate(${open * 90}deg)`}}>›</span> Thought process
         </div>
-      </div>
+        <div style={{height: 250 * open, overflow: "hidden", borderLeft: `3px solid ${colors.rule}`, paddingLeft: 24}}>
+          {PLAN.map((l, i) => (
+            <Rise key={i} start={0.85 + i * 0.07} style={{fontFamily: mono, fontSize: 24, lineHeight: 1.6, color: colors.ink, whiteSpace: "pre"}}>{l}</Rise>
+          ))}
+        </div>
+        <div style={{fontSize: 38, fontWeight: 400, letterSpacing: "-0.01em", lineHeight: 1.45, minHeight: 120}}>
+          {ANSWER.split(" ").map((w, i) => {
+            const p = prog(frame, 3.0 + i * 0.04, 3.4 + i * 0.04);
+            const style = {display: "inline-block", opacity: fadeIn(p), transform: `translateY(${interpolate(p, [0, 1], [8, 0])}px)`};
+            const cite = /^\[(\d)\]$/.exec(w);
+            return <Fragment key={i}>
+              {cite ? <span style={{...style, fontFamily: mono, fontSize: 20, fontWeight: 500, background: colors.green,
+                color: colors.ink, borderRadius: 14, padding: "2px 10px", verticalAlign: "super"}}>{cite[1]}</span>
+                : <span style={style}>{w}</span>}{" "}
+            </Fragment>;
+          })}
+        </div>
+      </Rise>
     </Stage>
   );
 };
 
-const Cite = ({n}: {n: number}) => (
-  <span style={{fontSize: 18, color: colors.blue, border: `1px solid ${colors.blue}`, borderRadius: 6, padding: "2px 8px"}}>{n}</span>
-);
+// "lockup-wipe": the wordmark enters centred, slides left as "agent" wipes in beside it.
+export const EndCard = () => {
+  const frame = useCurrentFrame();
+  const enter = prog(frame, 0.05, 0.6);
+  const wipe = prog(frame, 0.75, 1.6, inOut);
+  const clip = interpolate(wipe, [0.15, 1], [100, 0], {extrapolateLeft: "clamp", extrapolateRight: "clamp"});
+  return (
+    <Stage bg={colors.ink}>
+      <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: 36}}>
+        <div style={{display: "flex", alignItems: "baseline", gap: 40, fontSize: 170, letterSpacing: "-0.05em", lineHeight: 1,
+          opacity: fadeIn(enter), transform: `scale(${interpolate(enter, [0, 1], [0.9, 1])})`}}>
+          <span style={{fontWeight: 600, color: colors.white, transform: `translateX(${interpolate(wipe, [0, 1], [270, 0])}px)`}}>
+            minimi<span style={{color: colors.green}}>.</span>
+          </span>
+          <span style={{display: "inline-block", lineHeight: 1.3, fontWeight: 400, color: colors.mute, clipPath: `inset(0 ${clip}% 0 0)`,
+            transform: `translateX(${interpolate(wipe, [0, 1], [-20, 0])}px)`}}>agent</span>
+        </div>
+        <Rise start={1.6}><div style={{fontSize: 40, fontWeight: 500, color: colors.gray, letterSpacing: "-0.02em"}}>Built from scratch.</div></Rise>
+      </div>
+      <Rise start={2.1} style={{position: "absolute", bottom: 90, fontFamily: mono, fontSize: 24, color: colors.mute, display: "flex", gap: 80}}>
+        <span>DESIGN.md</span><span>github.com/Jayxdeep/minimi</span>
+      </Rise>
+    </Stage>
+  );
+};
